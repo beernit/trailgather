@@ -1,0 +1,36 @@
+{
+  "name": "travelgather",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TravelGather — hiking and biking club for eastern PA + NJ (travelgather.club)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:migrate": "node scripts/apply-migrations.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4",
+    "@stackframe/stack": "^2.8.0",
+    "fast-xml-parser": "^4.5.0",
+    "fit-file-parser": "^1.2.0",
+    "leaflet": "^1.9.4",
+    "next": "^15.3.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "resend": "^4.1.2",
+    "stripe": "^18.1.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.12",
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^15.3.0",
+    "typescript": "^5.8.0"
+  }
+}
