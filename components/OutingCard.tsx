@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Outing } from "@/lib/types";
 import { DIFFICULTY_TOOLTIPS } from "@/lib/types";
+import { formatClubDateTime } from "@/lib/time";
 
 export default function OutingCard({ outing, spotsLeft }: { outing: Outing; spotsLeft?: number }) {
-  const when = new Date(outing.starts_at).toLocaleString("en-US", {
+  const when = formatClubDateTime(outing.starts_at, {
     weekday: "short",
     month: "short",
     day: "numeric",

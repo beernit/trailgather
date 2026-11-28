@@ -23,7 +23,7 @@ export default async function JoinPage() {
 
   return (
     <>
-      <h1>Join TravelGather</h1>
+      <h1>Join TrailGather</h1>
       <div className="card">
         <h2 style={{ marginTop: 0 }}>$49 a year. No outing fees.</h2>
         <ul>

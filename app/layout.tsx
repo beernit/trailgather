@@ -5,11 +5,12 @@ import Nav from "@/components/Nav";
 import GraceBanner from "@/components/GraceBanner";
 import { getStackServerApp, getCurrentUser, isAuthConfigured } from "@/lib/auth";
 import { getDb, isDbConfigured } from "@/lib/db";
+import { formatClubDate } from "@/lib/time";
 
 export const metadata: Metadata = {
-  title: "TravelGather — Hiking & Biking Club",
+  title: "TrailGather — Hiking & Biking Club",
   description:
-    "TravelGather is a hiking and biking club for eastern Pennsylvania and New Jersey. $49/year, no outing fees.",
+    "TrailGather is a hiking and biking club for eastern Pennsylvania and New Jersey. $49/year, no outing fees.",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -27,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         if (started) {
           const end = new Date(started);
           end.setDate(end.getDate() + 5);
-          graceEnds = end.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+          graceEnds = formatClubDate(end, { month: "long", day: "numeric" });
         }
       }
     }
@@ -45,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </main>
       <footer>
         <div className="container">
-          TravelGather · Hiking &amp; biking club for eastern PA + NJ · $49/year, no
+          TrailGather · Hiking &amp; biking club for eastern PA + NJ · $49/year, no
           outing fees · <a href="/about">About &amp; safety</a> ·{" "}
           <a href="/faq">FAQ</a>
         </div>

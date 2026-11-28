@@ -1,4 +1,5 @@
 import type { Signup } from "@/lib/types";
+import { formatClubTime } from "@/lib/time";
 
 /**
  * Leader roster: per-member check-in status + waiver status (spec 5B).
@@ -36,7 +37,7 @@ export default function RosterTable({
             <td>{(s.badges ?? []).map((b) => <span key={b} className="badge">{b}</span>)}</td>
             <td>
               {s.checked_in_at ? (
-                <span style={{ color: "var(--ok)" }}>✓ {new Date(s.checked_in_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+                <span style={{ color: "var(--ok)" }}>✓ {formatClubTime(s.checked_in_at, { hour: "numeric", minute: "2-digit" })}</span>
               ) : (
                 <span className="muted">Not yet</span>
               )}

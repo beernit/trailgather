@@ -5,6 +5,7 @@ import { getDb, isDbConfigured } from "@/lib/db";
 import { getCurrentUser, isAuthConfigured } from "@/lib/auth";
 import { appUrl } from "@/lib/stripe";
 import type { Signup } from "@/lib/types";
+import { currentWaiver, hasSignedCurrent } from "@/lib/waiver";
 
 export const dynamic = "force-dynamic";
 
@@ -59,9 +60,9 @@ export default async function CheckInPage({
             const user = await getCurrentUser().catch(() => null);
             if (user) {
               const mrows = await db`
-                SELECT waiver_accepted_at FROM members WHERE id = ${user.id} LIMIT 1
+                SELECT waiver_accepted_at, waiver_version FROM members WHERE id = ${user.id} LIMIT 1
               `;
-              waiverSigned = Boolean((mrows as { waiver_accepted_at: string | null }[])[0]?.waiver_accepted_at);
+              waiverSigned = hasSignedCurrent((mrows as any[])[0], await currentWaiver(db));
               const srows = await db`
                 SELECT checked_in_at FROM signups
                 WHERE outing_id = ${outingId} AND member_id = ${user.id} AND status = 'confirmed' LIMIT 1
@@ -72,7 +73,7 @@ export default async function CheckInPage({
           const rrows = await db`
             SELECT s.id, s.member_id, s.status, s.checked_in_at, s.checkin_method,
                    m.first_name || ' ' || m.last_name AS member_name,
-                   COALESCE(m.waiver_accepted_at IS NOT NULL, false) AS waiver_signed
+                   COALESCE(m.waiver_version = (SELECT version FROM waiver_versions ORDER BY created_at DESC LIMIT 1), false) AS waiver_signed
             FROM signups s JOIN members m ON m.id = s.member_id
             WHERE s.outing_id = ${outingId} AND s.status = 'confirmed'
             ORDER BY m.first_name

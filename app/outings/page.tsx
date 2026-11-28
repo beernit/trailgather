@@ -4,6 +4,7 @@ import { getDb, isDbConfigured } from "@/lib/db";
 import { DEMO_OUTINGS } from "@/lib/demo";
 import { SERVICE_AREA } from "@/lib/types";
 import type { Outing } from "@/lib/types";
+import { clubDay } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +18,7 @@ function filterOutings(
     if (params.county && o.county !== params.county) return false;
     if (params.difficulty && o.difficulty !== params.difficulty) return false;
     if (params.date) {
-      const day = new Date(params.date);
-      const start = new Date(o.starts_at);
-      if (start.toDateString() !== day.toDateString()) return false;
+      if (clubDay(o.starts_at) !== params.date) return false;
     }
     return true;
   });

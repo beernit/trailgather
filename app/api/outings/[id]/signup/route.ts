@@ -9,6 +9,8 @@ import { requireDb } from "@/lib/db";
 import { canSignUp } from "@/lib/membership";
 import { occupiedSpots } from "@/lib/waitlist";
 import { mailers } from "@/lib/email";
+import { currentWaiver, hasSignedCurrent } from "@/lib/waiver";
+import { formatClubDateTime } from "@/lib/time";
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -28,9 +30,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       new URL(`/join?error=${encodeURIComponent("Complete your profile first.")}`, req.url),
     );
   }
-  if (!member.waiver_accepted_at) {
+  if (!hasSignedCurrent(member, await currentWaiver(db))) {
     return NextResponse.redirect(
-      new URL(`/outings/${id}?error=${encodeURIComponent("Sign the waiver in My account first.")}`, req.url),
+      new URL(`/account?error=${encodeURIComponent("Sign the current waiver first, then sign up for the outing.")}`, req.url),
+      303,
     );
   }
   const orows = await db`SELECT * FROM outings WHERE id = ${id} LIMIT 1`;
@@ -72,7 +75,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     await mailers.outingConfirmation(
       member.email,
       outing.title,
-      new Date(outing.starts_at).toLocaleString("en-US"),
+      formatClubDateTime(outing.starts_at),
     );
     return NextResponse.redirect(
       new URL(`/outings/${id}?${isTrial ? "trial=1" : "signedup=1"}`, req.url),

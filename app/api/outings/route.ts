@@ -8,6 +8,7 @@ import { randomUUID } from "crypto";
 import { getCurrentUser } from "@/lib/auth";
 import { requireDb } from "@/lib/db";
 import { saveUpload } from "@/lib/storage";
+import { parseClubDateTime } from "@/lib/time";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser().catch(() => null);
@@ -36,6 +37,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Title, date, meeting place and county are required" }, { status: 400 });
   }
 
+  const startsAtUtc = parseClubDateTime(startsAt);
+  if (!startsAtUtc) {
+    return NextResponse.json({ error: "Date and start time are not valid" }, { status: 400 });
+  }
+
   let photoUrl: string | null = null;
   const photo = form.get("photo");
   if (photo instanceof File && photo.size > 0) {
@@ -50,7 +56,7 @@ export async function POST(req: NextRequest) {
        capacity, cancel_cutoff_hours, photo_url, status)
     VALUES
       (${user.id}, ${get("type") || "hike"}, ${title}, ${get("description") || null},
-       ${new Date(startsAt).toISOString()}, ${meetingPlace}, ${state}, ${county},
+       ${startsAtUtc.toISOString()}, ${meetingPlace}, ${state}, ${county},
        ${randomUUID()},
        ${get("distance_miles") ? parseFloat(get("distance_miles")) : null},
        ${get("elevation_ft") ? parseInt(get("elevation_ft"), 10) : null},

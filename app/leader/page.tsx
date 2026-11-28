@@ -4,6 +4,7 @@ import { getCurrentUser, isAuthConfigured } from "@/lib/auth";
 import { getDb, isDbConfigured } from "@/lib/db";
 import { SERVICE_AREA } from "@/lib/types";
 import type { Signup } from "@/lib/types";
+import { formatClubDateTime } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export default async function LeaderPage() {
           const rrows = await db`
             SELECT s.id, s.member_id, s.status, s.checked_in_at, s.checkin_method,
                    m.first_name || ' ' || m.last_name AS member_name,
-                   COALESCE(m.waiver_accepted_at IS NOT NULL, false) AS waiver_signed
+                   COALESCE(m.waiver_version = (SELECT version FROM waiver_versions ORDER BY created_at DESC LIMIT 1), false) AS waiver_signed
             FROM signups s JOIN members m ON m.id = s.member_id
             WHERE s.outing_id = ${o.id} AND s.status = 'confirmed'
             ORDER BY m.first_name
@@ -147,7 +148,7 @@ export default async function LeaderPage() {
             <h3 style={{ marginTop: 0 }}>
               <Link href={`/outings/${o.id}`}>{o.title}</Link>{" "}
               <span className="muted small">
-                {new Date(o.starts_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                {formatClubDateTime(o.starts_at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
               </span>
             </h3>
             <p className="small">

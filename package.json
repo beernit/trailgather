@@ -1,8 +1,8 @@
 {
-  "name": "travelgather",
+  "name": "trailgather",
   "version": "0.1.0",
   "private": true,
-  "description": "TravelGather — hiking and biking club for eastern PA + NJ (travelgather.club)",
+  "description": "TrailGather — hiking and biking club for eastern PA + NJ (trailgather.club)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

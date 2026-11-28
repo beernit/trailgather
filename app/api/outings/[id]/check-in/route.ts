@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { requireDb } from "@/lib/db";
+import { currentWaiver, hasSignedCurrent } from "@/lib/waiver";
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -82,20 +83,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const mrows = await db`
     SELECT waiver_accepted_at, waiver_version FROM members WHERE id = ${targetMemberId} LIMIT 1
   `;
-  const member = (mrows as any[])[0];
-  if (!member?.waiver_accepted_at) {
+  if (!hasSignedCurrent((mrows as any[])[0], await currentWaiver(db))) {
     return NextResponse.json(
-      { error: "Check-in requires a signed waiver. Sign it in My account first." },
-      { status: 403 },
-    );
-  }
-  const currentWaiver = await db`
-    SELECT version FROM waiver_versions ORDER BY created_at DESC LIMIT 1
-  `;
-  const latest = (currentWaiver as { version: string }[])[0]?.version;
-  if (latest && member.waiver_version && member.waiver_version !== latest) {
-    return NextResponse.json(
-      { error: "The waiver has been updated. Please sign the current version in My account." },
+      { error: "Check-in requires a signed, current waiver. Sign it in My account first." },
       { status: 403 },
     );
   }

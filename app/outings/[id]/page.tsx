@@ -6,6 +6,7 @@ import { getCurrentUser, isAuthConfigured } from "@/lib/auth";
 import { DEMO_OUTINGS } from "@/lib/demo";
 import { DIFFICULTY_TOOLTIPS } from "@/lib/types";
 import type { Outing, RouteInfo, Signup } from "@/lib/types";
+import { formatClubDateTime } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export default async function OutingDetailPage({
             const rrows = await db`
               SELECT s.id, s.member_id, s.status, s.checked_in_at, s.checkin_method,
                      m.first_name || ' ' || m.last_name AS member_name,
-                     COALESCE(m.waiver_accepted_at IS NOT NULL, false) AS waiver_signed
+                     COALESCE(m.waiver_version = (SELECT version FROM waiver_versions ORDER BY created_at DESC LIMIT 1), false) AS waiver_signed
               FROM signups s JOIN members m ON m.id = s.member_id
               WHERE s.outing_id = ${id} AND s.status = 'confirmed'
               ORDER BY m.first_name
@@ -93,7 +94,7 @@ export default async function OutingDetailPage({
   }
 
   const spotsLeft = Math.max(0, outing.capacity - confirmedCount);
-  const when = new Date(outing.starts_at).toLocaleString("en-US", {
+  const when = formatClubDateTime(outing.starts_at, {
     weekday: "long",
     month: "long",
     day: "numeric",

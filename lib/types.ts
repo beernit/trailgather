@@ -1,4 +1,4 @@
-/** Shared types for TravelGather (spec Draft 8). */
+/** Shared types for TrailGather (spec Draft 8). */
 
 export type MemberStatus =
   | "active"

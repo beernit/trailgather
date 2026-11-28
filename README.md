@@ -1,15 +1,14 @@
-# TravelGather
+# TrailGather
 
-TravelGather is a hiking and biking club website for eastern Pennsylvania and
-New Jersey (travelgather.club). Members pay **$49/year**; outings are free.
+TrailGather is a hiking and biking club website for eastern Pennsylvania and
+New Jersey (trailgather.club). Members pay **$49/year**; outings are free.
 This repository holds the production Next.js (App Router, TypeScript) build
-of the club site, following the master spec — `travelgather-spec.md` (Draft 8)
+of the club site, following the master spec — `trailgather-spec.md` (Draft 8)
 in the club's working files.
 
-> **Legacy prototype:** the original TrailGather single-file HTML prototype
-> (the earlier US-wide concept) is preserved under `legacy-trailgather/`.
-> TravelGather replaces TrailGather; the prototype is kept for reference only
-> and is not part of the production site.
+> **Legacy prototype:** the original single-file HTML prototype (the earlier
+> US-wide concept) is preserved under `legacy-trailgather/`. It is kept for
+> reference only and is not part of the production site.
 
 > **Build status:** verified Nov 27, 2026 — `npm install` and `npm run build`
 > pass cleanly (Next.js 15.5.29, TypeScript strict). No environment variables
@@ -92,8 +91,8 @@ Resend mailers.
 - **Join-reminder emails** for non-members are sent by the mailer helper; the
   recurring send schedule (how often, when they stop) is not yet wired to a
   cron — add it to the daily job or a Resend audience when ready.
-- **Background jobs:** the daily grace→lapsed job is `POST /api/cron/daily`
-  (protected by `CRON_SECRET`); wire it to Vercel Cron Jobs.
+- **Background jobs:** the daily grace→lapsed job is `/api/cron/daily`
+  (protected by `CRON_SECRET`), scheduled in `vercel.json`.
 - **Leader broadcast email** assumes Resend is configured; the on-site message
   is stored regardless.
 - **Dogs / e-bikes / helmets / weather policies** are listed as TBD in the FAQ
@@ -112,33 +111,44 @@ npm run dev                  # http://localhost:3000
 
 ### 2. Neon (database)
 
-1. Create a Neon project (AWS us-east-1) and a database, e.g. `travelgather`.
+1. Create a Neon project (AWS us-east-1) and a database, e.g. `trailgather`.
 2. Copy the pooled connection string into `DATABASE_URL`.
 3. Run `npm run db:migrate`.
 4. Create the first admin by hand after the first sign-in:
    `UPDATE members SET role = 'admin' WHERE email = 'you@example.com';`
 
+**Publish the waiver.** Sign-up stays closed until a waiver exists. After your
+lawyer approves the text, add it (the newest row is the current version, and
+members must sign each new version):
+
+```sql
+INSERT INTO waiver_versions (version, content)
+VALUES ('1', 'PASTE THE APPROVED WAIVER TEXT HERE');
+```
+
+Outing times are entered and shown as US Eastern time.
+
 ### 3. Neon Auth (sign-in)
 
 1. In the Neon console, open **Auth** and create an Auth project for the
-   TravelGather project (Neon Auth is powered by Stack Auth).
+   TrailGather project (Neon Auth is powered by Stack Auth).
 2. Copy the Project ID, publishable client key, and secret server key into
    `NEXT_PUBLIC_STACK_PROJECT_ID`, `NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY`,
    `STACK_SECRET_SERVER_KEY` (and `NEON_AUTH_PROJECT_ID`).
 3. In the Auth project settings, set the allowed redirect / callback URLs to
    `http://localhost:3000/handler/*` (dev) and
-   `https://travelgather.club/handler/*` (production).
+   `https://trailgather.club/handler/*` (production).
 4. Sign-in supports username/password and emailed-link sign-in out of the box.
 
 ### 4. Stripe (membership payments)
 
 1. Create a Stripe account; **start in test mode**, switch to live later.
-2. Create a Product "TravelGather Membership" with a **recurring yearly
+2. Create a Product "TrailGather Membership" with a **recurring yearly
    $49.00** Price; copy the Price id into `STRIPE_MEMBERSHIP_PRICE_ID`.
 3. Copy the secret key into `STRIPE_SECRET_KEY` and the publishable key into
    `STRIPE_PUBLISHABLE_KEY`.
 4. Create a webhook endpoint: Stripe Dashboard → Developers → Webhooks →
-   **Add endpoint** `https://travelgather.club/api/webhooks/stripe`, listening
+   **Add endpoint** `https://trailgather.club/api/webhooks/stripe`, listening
    to `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`,
    `customer.subscription.updated`, `customer.subscription.deleted`,
    `charge.refunded`. Copy the signing secret into `STRIPE_WEBHOOK_SECRET`.
@@ -151,20 +161,19 @@ npm run dev                  # http://localhost:3000
 ### 5. Resend (email)
 
 1. Create a Resend account and API key → `RESEND_API_KEY`.
-2. Add and verify the sending domain **travelgather.club** (Resend → Domains):
+2. Add and verify the sending domain **trailgather.club** (Resend → Domains):
    add the SPF, DKIM, and DMARC records it gives you to the domain's DNS.
-3. Set `EMAIL_FROM=noreply@travelgather.club` (must be on the verified domain).
+3. Set `EMAIL_FROM=noreply@trailgather.club` (must be on the verified domain).
 
 ### 6. Vercel (hosting)
 
 1. Import this repository in Vercel (Framework Preset: Next.js).
 2. Set the environment variables from `.env.example` (production values).
-3. Add a Cron Job: `POST /api/cron/daily` once a day, with an
-   `Authorization: Bearer <CRON_SECRET>` header (set the same `CRON_SECRET`
-   in Vercel env vars).
+3. Set `CRON_SECRET` in Vercel env vars. `vercel.json` runs
+   `/api/cron/daily` once a day (09:00 UTC), and Vercel sends the secret itself.
 4. Deploy. The first deploy will be in demo mode until the env vars are set.
 
-### 7. travelgather.club DNS
+### 7. trailgather.club DNS
 
 In the domain's DNS (Spaceship or your registrar):
 
@@ -175,7 +184,7 @@ In the domain's DNS (Spaceship or your registrar):
 | `TXT` / `MX` / `CNAME` for Resend | As given by Resend's domain verification |
 | `TXT` `_dmarc` | DMARC record from Resend |
 
-Then add `travelgather.club` (and `www.travelgather.club`) in Vercel →
+Then add `trailgather.club` (and `www.trailgather.club`) in Vercel →
 Settings → Domains and let Vercel provision HTTPS.
 
 ## Scripts

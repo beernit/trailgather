@@ -1,6 +1,7 @@
 import { getCurrentUser, isAuthConfigured } from "@/lib/auth";
 import { getDb, isDbConfigured } from "@/lib/db";
 import { countNoShowsRollingYear } from "@/lib/noshows";
+import { formatClubDate } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,7 @@ export default async function AdminPage() {
         ) : (
           applications.map((a) => (
             <div key={a.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 12 }}>
-              <p><strong>{a.applicant}</strong> — applied {new Date(a.created_at).toLocaleDateString()}</p>
+              <p><strong>{a.applicant}</strong> — applied {formatClubDate(a.created_at)}</p>
               <pre className="small" style={{ whiteSpace: "pre-wrap" }}>{JSON.stringify(a.answers, null, 2)}</pre>
               <form method="post" action="/api/leader-applications" style={{ display: "inline-block", marginRight: 8 }}>
                 <input type="hidden" name="application_id" value={a.id} />
@@ -110,7 +111,7 @@ export default async function AdminPage() {
                 <td>{m.role}</td>
                 <td>{m.status}</td>
                 <td>{noShowCounts[m.id] ?? 0}</td>
-                <td>{m.membership_expires_at ? new Date(m.membership_expires_at).toLocaleDateString() : "—"}</td>
+                <td>{m.membership_expires_at ? formatClubDate(m.membership_expires_at) : "—"}</td>
                 <td>
                   {m.status !== "removed" && (
                     <form method="post" action="/api/admin/remove-member">

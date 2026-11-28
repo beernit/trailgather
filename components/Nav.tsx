@@ -5,7 +5,7 @@ export default function Nav() {
     <header className="topbar">
       <div className="container">
         <Link href="/" className="brand">
-          TravelGather
+          TrailGather
         </Link>
         <nav aria-label="Main">
           <Link href="/outings">Outings</Link>

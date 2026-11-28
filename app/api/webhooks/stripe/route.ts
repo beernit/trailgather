@@ -10,6 +10,8 @@ import { getStripe } from "@/lib/stripe";
 import { getDb, isDbConfigured } from "@/lib/db";
 import { mailers } from "@/lib/email";
 import { graceEndsAt } from "@/lib/membership";
+import { invoiceSubscriptionId, subscriptionPeriodEnd } from "@/lib/stripe-fields";
+import { formatClubDate } from "@/lib/time";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,16 +52,21 @@ export async function POST(req: NextRequest) {
 
   const db = isDbConfigured() ? getDb() : null;
   if (db) {
-    // Idempotency: process each event.id only once.
-    const seen = await db`SELECT 1 FROM stripe_webhook_events WHERE event_id = ${event.id} LIMIT 1`;
-    if (seen.length > 0) return NextResponse.json({ received: true, duplicate: true });
+    // Idempotency: skip only events that finished. One that failed part-way
+    // has no processed_at, so Stripe's retry runs it again.
     await db`
       INSERT INTO stripe_webhook_events (event_id, event_type, payload)
       VALUES (${event.id}, ${event.type}, ${JSON.stringify(event)}::jsonb)
+      ON CONFLICT (event_id) DO NOTHING
     `;
+    const done = await db`
+      SELECT 1 FROM stripe_webhook_events
+      WHERE event_id = ${event.id} AND processed_at IS NOT NULL LIMIT 1
+    `;
+    if (done.length > 0) return NextResponse.json({ received: true, duplicate: true });
   } else {
-    console.warn("[webhook] DATABASE_URL not configured; event logged only:", event.type, event.id);
-    return NextResponse.json({ received: true, stored: false });
+    console.error("[webhook] DATABASE_URL not configured; asking Stripe to retry:", event.type, event.id);
+    return NextResponse.json({ error: "Database not configured" }, { status: 503 });
   }
 
   try {
@@ -81,8 +88,7 @@ export async function POST(req: NextRequest) {
         }
         let periodEnd: Date | null = null;
         if (subscriptionId) {
-          const sub: any = await stripe.subscriptions.retrieve(subscriptionId);
-          periodEnd = new Date(sub.current_period_end * 1000);
+          periodEnd = subscriptionPeriodEnd(await stripe.subscriptions.retrieve(subscriptionId));
         }
         await db`
           UPDATE members
@@ -94,7 +100,8 @@ export async function POST(req: NextRequest) {
         `;
         await db`
           INSERT INTO payments (member_id, kind, amount_cents, stripe_session_id, stripe_subscription_id, status)
-          VALUES (${member.id}, 'dues', ${session.amount_total ?? 4900}, ${session.id}, ${subscriptionId}, 'succeeded')
+          SELECT ${member.id}::text, 'dues', ${session.amount_total ?? 4900}::int, ${session.id}::text, ${subscriptionId}::text, 'succeeded'
+          WHERE NOT EXISTS (SELECT 1 FROM payments WHERE stripe_session_id = ${session.id}::text)
         `;
         await mailers.receipt(member.email, "$49.00");
         break;
@@ -102,13 +109,12 @@ export async function POST(req: NextRequest) {
 
       case "invoice.paid": {
         const invoice = event.data.object;
-        const subscriptionId = (invoice as any).subscription as string | null;
+        const subscriptionId = invoiceSubscriptionId(invoice);
         const member = await findMemberByStripe(db, (invoice as any).customer as string, subscriptionId);
         if (!member) break;
         let periodEnd: Date | null = null;
         if (subscriptionId) {
-          const sub: any = await stripe.subscriptions.retrieve(subscriptionId);
-          periodEnd = new Date(sub.current_period_end * 1000);
+          periodEnd = subscriptionPeriodEnd(await stripe.subscriptions.retrieve(subscriptionId));
         }
         await db`
           UPDATE members
@@ -119,26 +125,28 @@ export async function POST(req: NextRequest) {
         `;
         await db`
           INSERT INTO payments (member_id, kind, amount_cents, stripe_invoice_id, stripe_subscription_id, status)
-          VALUES (${member.id}, 'dues', ${invoice.amount_paid ?? 4900}, ${invoice.id}, ${subscriptionId}, 'succeeded')
-          ON CONFLICT DO NOTHING
+          SELECT ${member.id}::text, 'dues', ${invoice.amount_paid ?? 4900}::int, ${invoice.id}::text, ${subscriptionId}::text, 'succeeded'
+          WHERE NOT EXISTS (SELECT 1 FROM payments WHERE stripe_invoice_id = ${invoice.id}::text)
         `;
         break;
       }
 
       case "invoice.payment_failed": {
         const invoice = event.data.object;
-        const subscriptionId = (invoice as any).subscription as string | null;
+        const subscriptionId = invoiceSubscriptionId(invoice);
         const member = await findMemberByStripe(db, (invoice as any).customer as string, subscriptionId);
         if (!member) break;
-        const now = new Date();
-        await db`
-          UPDATE members SET status = 'grace', grace_started_at = ${now.toISOString()}
+        // Later failed attempts must not restart the 5-day clock.
+        const updated = await db`
+          UPDATE members
+          SET status = 'grace', grace_started_at = COALESCE(grace_started_at, ${new Date().toISOString()}::timestamptz)
           WHERE id = ${member.id}
+          RETURNING grace_started_at
         `;
-        const ends = graceEndsAt(now.toISOString());
+        const ends = graceEndsAt(updated[0].grace_started_at);
         await mailers.graceReminder(
           member.email,
-          ends ? ends.toLocaleDateString("en-US", { month: "long", day: "numeric" }) : "in 5 days",
+          ends ? formatClubDate(ends, { month: "long", day: "numeric" }) : "in 5 days",
         );
         break;
       }
@@ -147,7 +155,7 @@ export async function POST(req: NextRequest) {
         const sub = event.data.object;
         const member = await findMemberByStripe(db, sub.customer as string, sub.id as string);
         if (!member) break;
-        const periodEnd = new Date(sub.current_period_end * 1000);
+        const periodEnd = subscriptionPeriodEnd(sub);
         await db`
           UPDATE members
           SET stripe_subscription_id = ${sub.id},
@@ -195,9 +203,8 @@ export async function POST(req: NextRequest) {
     }
   } catch (err) {
     console.error("[webhook] handler error for", event.type, err);
-    // Return 200 anyway for idempotency-recorded events to avoid Stripe
-    // retry storms; the error is logged for the admin to reconcile.
-    return NextResponse.json({ received: true, handler_error: true });
+    // A non-2xx answer makes Stripe deliver the event again.
+    return NextResponse.json({ error: "Handler failed" }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });

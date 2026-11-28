@@ -1,11 +1,11 @@
 /**
- * POST /api/cron/daily — daily background job (spec 3A).
+ * GET /api/cron/daily — daily background job (spec 3A).
  * - Members still in `grace` whose 5-day window has expired move to `lapsed`,
  *   future sign-ups are cancelled, and a final email is sent.
  * - Stale waitlist offers are expired.
  *
- * Protected by CRON_SECRET (Vercel Cron sends it as a Bearer token).
- * Wire it in Vercel Cron Jobs to run once a day.
+ * Scheduled in vercel.json. Vercel Cron sends a GET with CRON_SECRET as a
+ * Bearer token. POST also works for running it by hand.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireDb } from "@/lib/db";
@@ -13,7 +13,7 @@ import { mailers } from "@/lib/email";
 import { isGraceExpired } from "@/lib/membership";
 import { expireStaleOffers } from "@/lib/waitlist";
 
-export async function POST(req: NextRequest) {
+async function runDailyJob(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
     return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 501 });
@@ -47,3 +47,6 @@ export async function POST(req: NextRequest) {
   await expireStaleOffers(db);
   return NextResponse.json({ ok: true, lapsed });
 }
+
+export const GET = runDailyJob;
+export const POST = runDailyJob;

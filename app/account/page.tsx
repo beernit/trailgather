@@ -4,10 +4,17 @@ import { getDb, isDbConfigured } from "@/lib/db";
 import { statusLabel } from "@/lib/membership";
 import { countNoShowsRollingYear } from "@/lib/noshows";
 import type { Member } from "@/lib/types";
+import { currentWaiver, hasSignedCurrent } from "@/lib/waiver";
+import { formatClubDate } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-export default async function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const query = await searchParams;
   if (!isAuthConfigured()) {
     return (
       <>
@@ -30,12 +37,14 @@ export default async function AccountPage() {
   let signups: any[] = [];
   let badges: { name: string; icon: string | null }[] = [];
   let noShows = 0;
+  let waiver: { version: string; content: string } | null = null;
   if (isDbConfigured()) {
     try {
       const db = getDb();
       const mrows = await db`SELECT * FROM members WHERE id = ${user.id} LIMIT 1`;
       member = (mrows as Member[])[0] ?? null;
       if (member) {
+        waiver = await currentWaiver(db);
         const srows = await db`
           SELECT s.*, o.title, o.starts_at FROM signups s
           JOIN outings o ON o.id = s.outing_id
@@ -58,6 +67,8 @@ export default async function AccountPage() {
   return (
     <>
       <h1>My account</h1>
+      {query.error && <div className="notice danger">{query.error}</div>}
+      {query.signed === "1" && <div className="notice ok">Waiver signed. You can now sign up for outings.</div>}
       {!member ? (
         <div className="notice amber">
           No member record yet. Complete your details on the <Link href="/join">Join page</Link> to create one.
@@ -69,13 +80,24 @@ export default async function AccountPage() {
             <p className="muted">@{member.username} · {member.email}</p>
             <p><strong>Membership:</strong> {statusLabel(member.status)}</p>
             {member.membership_expires_at && (
-              <p><strong>Renews / expires:</strong> {new Date(member.membership_expires_at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</p>
+              <p><strong>Renews / expires:</strong> {formatClubDate(member.membership_expires_at, { year: "numeric", month: "long", day: "numeric" })}</p>
             )}
             <p><strong>No-shows in the last year:</strong> {noShows} (3 means an admin can remove you for 12 months)</p>
-            {member.waiver_accepted_at ? (
-              <p style={{ color: "var(--ok)" }}>✓ Waiver signed {new Date(member.waiver_accepted_at).toLocaleDateString()}</p>
+            {hasSignedCurrent(member, waiver) ? (
+              <p style={{ color: "var(--ok)" }}>✓ Waiver signed {formatClubDate(member.waiver_accepted_at!)}</p>
+            ) : !waiver ? (
+              <p style={{ color: "var(--danger)" }}>
+                The club has not published its waiver yet, so outing sign-up is not open.
+              </p>
             ) : (
-              <p style={{ color: "var(--danger)" }}>Waiver not signed — you can&apos;t check in until you sign it.</p>
+              <form method="post" action="/api/account/waiver">
+                <h3>Waiver (version {waiver.version})</h3>
+                <p style={{ whiteSpace: "pre-wrap" }}>{waiver.content}</p>
+                <input type="hidden" name="version" value={waiver.version} />
+                <p><label><input type="checkbox" name="adult" value="yes" required /> I am 18 or older.</label></p>
+                <p><label><input type="checkbox" name="agree" value="yes" required /> I have read and accept this waiver.</label></p>
+                <button className="btn" type="submit">Sign waiver</button>
+              </form>
             )}
             <form method="post" action="/api/account/profile">
               <h3>Profile</h3>
@@ -117,7 +139,7 @@ export default async function AccountPage() {
                   {signups.map((s) => (
                     <tr key={s.id}>
                       <td><Link href={`/outings/${s.outing_id}`}>{s.title}</Link></td>
-                      <td>{new Date(s.starts_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</td>
+                      <td>{formatClubDate(s.starts_at, { month: "short", day: "numeric" })}</td>
                       <td>{s.status}{s.checked_in_at ? " · checked in" : ""}</td>
                       <td>
                         {s.status === "confirmed" && (

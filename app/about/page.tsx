@@ -3,9 +3,9 @@ export default function AboutPage() {
     <>
       <h1>About &amp; safety</h1>
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>What TravelGather is</h2>
+        <h2 style={{ marginTop: 0 }}>What TrailGather is</h2>
         <p>
-          TravelGather is a hiking and biking club for eastern Pennsylvania and
+          TrailGather is a hiking and biking club for eastern Pennsylvania and
           New Jersey — Bucks, Chester, Delaware, Lehigh, Montgomery,
           Northampton and Philadelphia counties in PA, and Burlington, Camden,
           Gloucester, Hunterdon, Mercer and Warren in NJ.
@@ -64,7 +64,7 @@ export default function AboutPage() {
         <h2 style={{ marginTop: 0 }}>Contact</h2>
         <p>
           Questions? Email the club at{" "}
-          <a href="mailto:hello@travelgather.club">hello@travelgather.club</a>.
+          <a href="mailto:hello@trailgather.club">hello@trailgather.club</a>.
         </p>
       </div>
     </>

@@ -84,7 +84,7 @@ export default async function HomePage() {
       <section className="hero">
         <h1>Hike and ride together.</h1>
         <p>
-          TravelGather is a hiking and biking club for eastern Pennsylvania and
+          TrailGather is a hiking and biking club for eastern Pennsylvania and
           New Jersey. $49 a year, no outing fees — just show up and go.
         </p>
         <p>
