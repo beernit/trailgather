@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { StackProvider } from "@stackframe/stack";
 import "./globals.css";
 import Nav from "@/components/Nav";
 import GraceBanner from "@/components/GraceBanner";
-import { getStackServerApp, getCurrentUser, isAuthConfigured } from "@/lib/auth";
+import { getCurrentUser, isAuthConfigured } from "@/lib/auth";
 import { getDb, isDbConfigured } from "@/lib/db";
 import { formatClubDate } from "@/lib/time";
 
@@ -36,7 +35,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     graceEnds = null;
   }
 
-  const stackApp = getStackServerApp();
   const body = (
     <>
       <Nav />
@@ -57,11 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en">
       <body>
-        {stackApp ? (
-          <StackProvider app={stackApp}>{body}</StackProvider>
-        ) : (
-          body
-        )}
+        {body}
       </body>
     </html>
   );

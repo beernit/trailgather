@@ -11,7 +11,7 @@ in the club's working files.
 > reference only and is not part of the production site.
 
 > **Build status:** verified Nov 27, 2026 — `npm install` and `npm run build`
-> pass cleanly (Next.js 15.5.29, TypeScript strict). No environment variables
+> pass cleanly (Next.js 16, TypeScript strict). No environment variables
 > are needed to build; without them the site runs in clearly-marked demo mode
 > with two sample outings.
 
@@ -33,8 +33,8 @@ in the club's working files.
 | FAQ | `/faq` |
 | Sign-in (Neon Auth) | `/sign-in` |
 
-**Auth** — Neon Auth (Stack): username/password **and** emailed-link sign-in.
-See `lib/auth.ts` and `app/handler/[...stack]/page.tsx`.
+**Auth** — Neon Auth (Better Auth): email + password **and** emailed-link
+sign-in. See `lib/auth.ts`, `proxy.ts` and `app/sign-in/`.
 
 **Membership & payments** — Stripe Checkout in subscription mode (yearly $49
 Price) + Stripe Billing for auto-renewal. Webhook `POST /api/webhooks/stripe`
@@ -130,15 +130,12 @@ Outing times are entered and shown as US Eastern time.
 
 ### 3. Neon Auth (sign-in)
 
-1. In the Neon console, open **Auth** and create an Auth project for the
-   TrailGather project (Neon Auth is powered by Stack Auth).
-2. Copy the Project ID, publishable client key, and secret server key into
-   `NEXT_PUBLIC_STACK_PROJECT_ID`, `NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY`,
-   `STACK_SECRET_SERVER_KEY` (and `NEON_AUTH_PROJECT_ID`).
-3. In the Auth project settings, set the allowed redirect / callback URLs to
-   `http://localhost:3000/handler/*` (dev) and
-   `https://trailgather.club/handler/*` (production).
-4. Sign-in supports username/password and emailed-link sign-in out of the box.
+1. In the Neon console, enable **Auth** (Better Auth) on the database branch.
+2. Copy its URL into `NEON_AUTH_BASE_URL`, and set `NEON_AUTH_COOKIE_SECRET`
+   to a random string of 32+ characters (`openssl rand -base64 32`).
+3. Add `https://trailgather.club` as a trusted domain and enable the magic
+   link plugin.
+4. Sign-in is email + password, or an emailed link.
 
 ### 4. Stripe (membership payments)
 
@@ -191,5 +188,4 @@ Settings → Domains and let Vercel provision HTTPS.
 
 - `npm run dev` — local dev server
 - `npm run build` / `npm start` — production build / serve
-- `npm run lint` — ESLint
 - `npm run db:migrate` — apply `db/migrations/*.sql` in order

@@ -5,6 +5,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { neon } from "@neondatabase/serverless";
+import { splitSql } from "./split-sql.mjs";
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "db", "migrations");
 const databaseUrl = process.env.DATABASE_URL;
@@ -17,6 +18,6 @@ const files = (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
 for (const file of files) {
   const contents = await readFile(path.join(dir, file), "utf-8");
   console.log(`Applying ${file} ...`);
-  await sql.query(contents);
+  for (const statement of splitSql(contents)) await sql.query(statement);
 }
 console.log(`Done — ${files.length} migration(s) applied.`);

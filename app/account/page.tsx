@@ -6,6 +6,7 @@ import { countNoShowsRollingYear } from "@/lib/noshows";
 import type { Member } from "@/lib/types";
 import { currentWaiver, hasSignedCurrent } from "@/lib/waiver";
 import { formatClubDate } from "@/lib/time";
+import { signOut } from "../sign-in/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export default async function AccountPage({
   return (
     <>
       <h1>My account</h1>
+      <form action={signOut}><button className="btn secondary" type="submit">Sign out</button></form>
       {query.error && <div className="notice danger">{query.error}</div>}
       {query.signed === "1" && <div className="notice ok">Waiver signed. You can now sign up for outings.</div>}
       {!member ? (
